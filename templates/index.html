@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>URL Shortener</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+      padding: 2.5rem;
+      width: 100%;
+      max-width: 520px;
+    }
+
+    h1 {
+      font-size: 1.75rem;
+      color: #1a1a2e;
+      margin-bottom: 0.5rem;
+    }
+
+    p.subtitle {
+      color: #666;
+      margin-bottom: 1.5rem;
+      font-size: 0.95rem;
+    }
+
+    form { display: flex; gap: 0.5rem; }
+
+    input[type="url"] {
+      flex: 1;
+      padding: 0.75rem 1rem;
+      border: 2px solid #e0e0e0;
+      border-radius: 8px;
+      font-size: 1rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    input[type="url"]:focus { border-color: #667eea; }
+
+    button {
+      padding: 0.75rem 1.25rem;
+      background: #667eea;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+      white-space: nowrap;
+    }
+
+    button:hover { background: #5a6fd6; }
+    button:disabled { background: #aaa; cursor: not-allowed; }
+
+    .result {
+      margin-top: 1.5rem;
+      padding: 1rem;
+      background: #f0f4ff;
+      border-radius: 8px;
+      display: none;
+    }
+
+    .result.visible { display: block; }
+
+    .result label {
+      display: block;
+      font-size: 0.8rem;
+      color: #666;
+      margin-bottom: 0.25rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .result a {
+      color: #667eea;
+      font-weight: 600;
+      word-break: break-all;
+      text-decoration: none;
+    }
+
+    .result a:hover { text-decoration: underline; }
+
+    .copy-row {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-top: 0.5rem;
+    }
+
+    .copy-btn {
+      padding: 0.35rem 0.75rem;
+      font-size: 0.85rem;
+      background: #764ba2;
+    }
+
+    .error {
+      margin-top: 1rem;
+      padding: 0.75rem 1rem;
+      background: #fff0f0;
+      color: #c0392b;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      display: none;
+    }
+
+    .error.visible { display: block; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>URL Shortener</h1>
+    <p class="subtitle">Paste a long URL and get a short link instantly.</p>
+
+    <form id="shorten-form">
+      <input type="url" id="url-input" placeholder="https://example.com/very/long/url" required>
+      <button type="submit" id="submit-btn">Shorten</button>
+    </form>
+
+    <div class="error" id="error-msg"></div>
+
+    <div class="result" id="result">
+      <label>Your short URL</label>
+      <div class="copy-row">
+        <a id="short-url" href="#" target="_blank"></a>
+        <button type="button" class="copy-btn" id="copy-btn">Copy</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const form = document.getElementById("shorten-form");
+    const urlInput = document.getElementById("url-input");
+    const submitBtn = document.getElementById("submit-btn");
+    const result = document.getElementById("result");
+    const shortUrlLink = document.getElementById("short-url");
+    const errorMsg = document.getElementById("error-msg");
+    const copyBtn = document.getElementById("copy-btn");
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      errorMsg.classList.remove("visible");
+      result.classList.remove("visible");
+      submitBtn.disabled = true;
+
+      try {
+        const res = await fetch("/api/shorten", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url: urlInput.value.trim() }),
+        });
+
+        const data = await res.json();
+
+        if (!res.ok) {
+          throw new Error(data.error || "Something went wrong");
+        }
+
+        shortUrlLink.href = data.short_url;
+        shortUrlLink.textContent = data.short_url;
+        result.classList.add("visible");
+      } catch (err) {
+        errorMsg.textContent = err.message;
+        errorMsg.classList.add("visible");
+      } finally {
+        submitBtn.disabled = false;
+      }
+    });
+
+    copyBtn.addEventListener("click", () => {
+      navigator.clipboard.writeText(shortUrlLink.href).then(() => {
+        copyBtn.textContent = "Copied!";
+        setTimeout(() => { copyBtn.textContent = "Copy"; }, 2000);
+      });
+    });
+  </script>
+</body>
+</html>
